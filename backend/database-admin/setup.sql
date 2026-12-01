@@ -73,3 +73,20 @@ ALTER DEFAULT PRIVILEGES FOR ROLE freightpath_owner IN SCHEMA public
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO freightpath_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO freightpath_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO freightpath_readonly;
+
+-- Staging: a second local database to test migrations before production.
+SELECT 'CREATE DATABASE freightpath_staging OWNER freightpath_owner'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'freightpath_staging')
+\gexec
+
+\connect freightpath_staging
+
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO freightpath_app, freightpath_readonly;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE freightpath_owner IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO freightpath_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE freightpath_owner IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO freightpath_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE freightpath_owner IN SCHEMA public
+    GRANT SELECT ON TABLES TO freightpath_readonly;
