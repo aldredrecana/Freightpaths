@@ -4,20 +4,20 @@ Why FreightPath is built the way it is. Use this together with the [ERD](ERD.md)
 
 ## Key decisions
 
-| Decision | Why | Trade-off |
-|---|---|---|
-| One `users` table with a `role_id`, plus a separate `drivers` profile | Everyone logs in the same way; only drivers need license and phone data. Avoids copying names and emails. | A driver needs two rows, so creating one runs inside a transaction. |
-| Roles checked by route middleware (`role:admin,dispatcher`) and by ownership checks in the controller | The route list shows at a glance who can open what; drivers can only open their own trips. | Policies would be the more standard Laravel tool for the ownership rule. |
-| Admin creates drivers; self-registration gives the `driver` role with no profile | Drivers should not create their own company accounts. A self-registered account has the least power and cannot open any staff page. | An admin must still create the driver profile. Registration can be switched off with a setting. |
-| Status can only move forward (`Schedule::NEXT`), and drivers advance it while staff can only cancel | Keeps the history truthful: a trip cannot jump from pending to delivered, and the dispatcher cannot mark a delivery the driver did not make. | A dispatcher cannot fix a mistaken status; they cancel and recreate. |
-| Every status change writes a row to `delivery_status_logs` inside the same transaction | The timeline and Trip history are real records with who, when, and a remark. | `schedules.status` repeats the latest status on purpose (see the ERD notes). |
-| A declined trip takes effect immediately (no approval step) | A sick driver at 5 AM cannot wait for approval. The dispatcher's job is to find a replacement, and the system records and flags late declines. | The system cannot stop a driver from declining. It gives managers the data (decline counts, late flag) instead. |
-| Reassignment is an offer: the trip goes back to Pending and the new driver must accept | A replacement who is caught off guard can say no, and the accept time is a record that they agreed. | One more tap for the new driver. |
-| Availability is decided by time overlap, not by today's status | Dispatchers must plan ahead, including for a driver who is on the road today. | Overlap checks need a query; they are also backed by partial unique indexes. |
-| Rules in the database as well as in the application (CHECK constraints, triggers, partial unique indexes) | If the app has a bug or someone uses SQL directly, the data stays valid. | The same rule exists in two places and must be kept in step (tests check both). |
-| Three database roles (owner, app, read-only) and two Laravel connections | The running app cannot change the schema. Only migrations, seeding, and tests use the owner. | Slightly more setup, handled once by `setup.sql`. |
-| Trip history is a separate page; finished trips leave the Schedules page and become read-only | The Schedules page stays a short to-do list, and history cannot be edited (enforced by a trigger). | Corrections are not possible after the fact. |
-| Drivers get a simplified, large-text interface | Drivers may be older and use a phone outdoors. One big action at a time, plain words, confirmation before each step. | Staff and drivers see different views of the same trip. |
+| Decision                                                                                                  | Why                                                                                                                                            | Trade-off                                                                                                       |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| One `users` table with a `role_id`, plus a separate `drivers` profile                                     | Everyone logs in the same way; only drivers need license and phone data. Avoids copying names and emails.                                      | A driver needs two rows, so creating one runs inside a transaction.                                             |
+| Roles checked by route middleware (`role:admin,dispatcher`) and by ownership checks in the controller     | The route list shows at a glance who can open what; drivers can only open their own trips.                                                     | Policies would be the more standard Laravel tool for the ownership rule.                                        |
+| Admin creates drivers; self-registration gives the `driver` role with no profile                          | Drivers should not create their own company accounts. A self-registered account has the least power and cannot open any staff page.            | An admin must still create the driver profile. Registration can be switched off with a setting.                 |
+| Status can only move forward (`Schedule::NEXT`), and drivers advance it while staff can only cancel       | Keeps the history truthful: a trip cannot jump from pending to delivered, and the dispatcher cannot mark a delivery the driver did not make.   | A dispatcher cannot fix a mistaken status; they cancel and recreate.                                            |
+| Every status change writes a row to `delivery_status_logs` inside the same transaction                    | The timeline and Trip history are real records with who, when, and a remark.                                                                   | `schedules.status` repeats the latest status on purpose (see the ERD notes).                                    |
+| A declined trip takes effect immediately (no approval step)                                               | A sick driver at 5 AM cannot wait for approval. The dispatcher's job is to find a replacement, and the system records and flags late declines. | The system cannot stop a driver from declining. It gives managers the data (decline counts, late flag) instead. |
+| Reassignment is an offer: the trip goes back to Pending and the new driver must accept                    | A replacement who is caught off guard can say no, and the accept time is a record that they agreed.                                            | One more tap for the new driver.                                                                                |
+| Availability is decided by time overlap, not by today's status                                            | Dispatchers must plan ahead, including for a driver who is on the road today.                                                                  | Overlap checks need a query; they are also backed by partial unique indexes.                                    |
+| Rules in the database as well as in the application (CHECK constraints, triggers, partial unique indexes) | If the app has a bug or someone uses SQL directly, the data stays valid.                                                                       | The same rule exists in two places and must be kept in step (tests check both).                                 |
+| Three database roles (owner, app, read-only) and two Laravel connections                                  | The running app cannot change the schema. Only migrations, seeding, and tests use the owner.                                                   | Slightly more setup, handled once by `setup.sql`.                                                               |
+| Trip history is a separate page; finished trips leave the Schedules page and become read-only             | The Schedules page stays a short to-do list, and history cannot be edited (enforced by a trigger).                                             | Corrections are not possible after the fact.                                                                    |
+| Drivers get a simplified, large-text interface                                                            | Drivers may be older and use a phone outdoors. One big action at a time, plain words, confirmation before each step.                           | Staff and drivers see different views of the same trip.                                                         |
 
 ## Trip status flow
 
@@ -43,18 +43,18 @@ but only if they were `on_trip`, so a truck in maintenance or a driver off duty 
 
 ## Who can do what
 
-| Action | Admin | Dispatcher | Driver |
-|---|---|---|---|
-| View drivers and trucks | yes | yes | no |
-| Create, edit, delete drivers and trucks | yes | no | no |
-| Create and edit trips; reassign a trip | yes | yes | no |
-| Delete a trip (pending only) | yes | yes | no |
-| Cancel a trip | yes | yes | no |
-| View all trips and Trip history | yes | yes | no |
-| View own trips | n/a | n/a | yes |
-| Accept, start, and deliver own trip | no | no | yes |
-| Decline own trip (pending or accepted) | no | no | yes |
-| Dashboard | staff dashboard | staff dashboard | driver home |
+| Action                                  | Admin           | Dispatcher      | Driver      |
+| --------------------------------------- | --------------- | --------------- | ----------- |
+| View drivers and trucks                 | yes             | yes             | no          |
+| Create, edit, delete drivers and trucks | yes             | no              | no          |
+| Create and edit trips; reassign a trip  | yes             | yes             | no          |
+| Delete a trip (pending only)            | yes             | yes             | no          |
+| Cancel a trip                           | yes             | yes             | no          |
+| View all trips and Trip history         | yes             | yes             | no          |
+| View own trips                          | n/a             | n/a             | yes         |
+| Accept, start, and deliver own trip     | no              | no              | yes         |
+| Decline own trip (pending or accepted)  | no              | no              | yes         |
+| Dashboard                               | staff dashboard | staff dashboard | driver home |
 
 ## Scheduling rules
 
@@ -75,7 +75,7 @@ Only pending trips can be deleted. Finished trips, and trips on the road, cannot
 - No notifications (SMS or push); the dispatcher sees flags on the dashboard and the Schedules page.
 - A trip cannot be handed over once it is on the road; staff cancel it and create a new one.
 - The status flow is enforced by the application. The database blocks edits to finished trips and a second trip on the road, but not an out-of-order jump such as pending to delivered.
-- Authorization is in the application only (no PostgreSQL Row Level Security).
+- Per-user authorization is in the application; PostgreSQL RLS is a second layer by database role, not by logged-in user (see DATABASE_ADMIN.md section 7).
 - Backups are manual, with no schedule.
 - English only; a Filipino interface is a possible improvement.
 - Automated tests cover the main rules, but not every screen and not the browser interface.
@@ -125,11 +125,11 @@ Our models list `$fillable` columns, and `role_id` is set on the server (for exa
 
 Every member should be able to explain their own part. Fill in the names.
 
-| Area | Key files | Member |
-|---|---|---|
-| Login, roles, and route protection | `routes/web.php`, `EnsureUserHasRole`, `LoginRequest`, `RegisteredUserController` | [name] |
-| Drivers, trucks, validation, dashboards | `DriverController`, `TruckController`, `DashboardController`, forms | [name] |
-| Trips: scheduling rules, status flow, decline and reassign, history | `ScheduleController`, `Schedule` model, `TransactionController` | [name] |
+| Area                                                                  | Key files                                                                                  | Member |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------ |
+| Login, roles, and route protection                                    | `routes/web.php`, `EnsureUserHasRole`, `LoginRequest`, `RegisteredUserController`          | [name] |
+| Drivers, trucks, validation, dashboards                               | `DriverController`, `TruckController`, `DashboardController`, forms                        | [name] |
+| Trips: scheduling rules, status flow, decline and reassign, history   | `ScheduleController`, `Schedule` model, `TransactionController`                            | [name] |
 | Database administration: roles, constraints, trigger, indexes, backup | `setup.sql`, `database/migrations/`, `backup.bat`, `restore.bat`, `docs/DATABASE_ADMIN.md` | [name] |
 
 ## 10-minute demo checklist

@@ -10,11 +10,11 @@ the triggers, constraints, indexes, view, and privileges described here.
 
 Three database roles with different privileges (created by `database-admin/setup.sql`):
 
-| Role | Used for | Privileges |
-|---|---|---|
-| `freightpath_owner` | Owns the database and every table. Runs migrations, seeding, tests, and backups. | Everything on its own objects, including `CREATE` |
-| `freightpath_app` | The running web application | `SELECT, INSERT, UPDATE, DELETE` on tables; `USAGE, SELECT` on sequences; **`SELECT` only** on the view; **no `CREATE`** |
-| `freightpath_readonly` | Reports and inspection | `SELECT` only |
+| Role                   | Used for                                                                         | Privileges                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `freightpath_owner`    | Owns the database and every table. Runs migrations, seeding, tests, and backups. | Everything on its own objects, including `CREATE`                                                                        |
+| `freightpath_app`      | The running web application                                                      | `SELECT, INSERT, UPDATE, DELETE` on tables; `USAGE, SELECT` on sequences; **`SELECT` only** on the view; **no `CREATE`** |
+| `freightpath_readonly` | Reports and inspection                                                           | `SELECT` only                                                                                                            |
 
 **Why separate roles?** If the web app has a bug or is attacked, it cannot drop or alter tables, because its role cannot.
 Day-to-day use needs only data access; changing the structure is a separate, deliberate action by the owner.
@@ -46,11 +46,11 @@ WHERE table_name = 'schedules' AND grantee LIKE 'freightpath%'
 GROUP BY grantee ORDER BY 1;
 ```
 
-| grantee | privileges |
-|---|---|
-| freightpath_app | DELETE, INSERT, SELECT, UPDATE |
-| freightpath_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE |
-| freightpath_readonly | SELECT |
+| grantee              | privileges                                                    |
+| -------------------- | ------------------------------------------------------------- |
+| freightpath_app      | DELETE, INSERT, SELECT, UPDATE                                |
+| freightpath_owner    | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE |
+| freightpath_readonly | SELECT                                                        |
 
 Two live demonstrations:
 
@@ -69,10 +69,10 @@ freightpath=> DELETE FROM drivers;               -- ERROR: permission denied for
 
 Two connections are defined in `config/database.php`, both reading `.env`:
 
-| Connection | `.env` keys | Used by |
-|---|---|---|
-| `pgsql` (default) | `DB_USERNAME=freightpath_app`, `DB_PASSWORD` | The running web application |
-| `pgsql_owner` | `DB_OWNER_USERNAME=freightpath_owner`, `DB_OWNER_PASSWORD` | `migrate*`, `db:seed`, `db:wipe`, and the test suite |
+| Connection        | `.env` keys                                                | Used by                                              |
+| ----------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| `pgsql` (default) | `DB_USERNAME=freightpath_app`, `DB_PASSWORD`               | The running web application                          |
+| `pgsql_owner`     | `DB_OWNER_USERNAME=freightpath_owner`, `DB_OWNER_PASSWORD` | `migrate*`, `db:seed`, `db:wipe`, and the test suite |
 
 Both use the same `DB_HOST`, `DB_PORT`, and `DB_DATABASE`.
 
@@ -89,12 +89,12 @@ so a clean `migrate:fresh --seed` always recreates them.
 
 ### CHECK constraints
 
-| Constraint | Rule |
-|---|---|
-| `drivers_status_check` | status in (available, on_trip, off_duty) |
-| `trucks_status_check` | status in (available, on_trip, maintenance) |
-| `schedules_status_check`, `logs_status_check` | status in the six trip statuses |
-| `schedules_time_check` | `expected_arrival_at > departure_at` |
+| Constraint                                    | Rule                                        |
+| --------------------------------------------- | ------------------------------------------- |
+| `drivers_status_check`                        | status in (available, on_trip, off_duty)    |
+| `trucks_status_check`                         | status in (available, on_trip, maintenance) |
+| `schedules_status_check`, `logs_status_check` | status in the six trip statuses             |
+| `schedules_time_check`                        | `expected_arrival_at > departure_at`        |
 
 ### Function and trigger: finished trips are read-only
 
@@ -151,13 +151,13 @@ so it survives `migrate:fresh`.
 PostgreSQL creates indexes for primary keys and UNIQUE constraints automatically. It does **not** index foreign key columns,
 so we add those that our queries use.
 
-| Index | Why |
-|---|---|
-| `schedules_driver_id_index`, `schedules_truck_id_index` | Joins and the overlap checks when planning a trip |
-| `schedules_status_index` | The Schedules page filters by status; the dashboard counts by status |
-| `delivery_status_logs_schedule_id_index` | Loading a trip's timeline |
-| `schedules_one_active_trip_per_driver/truck` | Enforce one trip on the road (see section 3) |
-| unique indexes on `users.email`, `drivers.license_no`, `drivers.user_id`, `trucks.plate_no`, `roles.name` | Uniqueness, and fast lookups for logins and searches |
+| Index                                                                                                     | Why                                                                  |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `schedules_driver_id_index`, `schedules_truck_id_index`                                                   | Joins and the overlap checks when planning a trip                    |
+| `schedules_status_index`                                                                                  | The Schedules page filters by status; the dashboard counts by status |
+| `delivery_status_logs_schedule_id_index`                                                                  | Loading a trip's timeline                                            |
+| `schedules_one_active_trip_per_driver/truck`                                                              | Enforce one trip on the road (see section 3)                         |
+| unique indexes on `users.email`, `drivers.license_no`, `drivers.user_id`, `trucks.plate_no`, `roles.name` | Uniqueness, and fast lookups for logins and searches                 |
 
 ### Reading EXPLAIN output
 
@@ -220,9 +220,9 @@ ROLLBACK;
 
 Scripts in `database-admin/` (Windows). Edit `PGBIN` at the top if PostgreSQL is installed in a different folder.
 
-| Task | Command | What it does |
-|---|---|---|
-| Back up | `.\database-admin\backup.bat` | Asks for the `freightpath_owner` password, then runs `pg_dump -Fc` and saves `backups\freightpath_<date>_<time>.backup` |
+| Task    | Command                                    | What it does                                                                                                             |
+| ------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Back up | `.\database-admin\backup.bat`              | Asks for the `freightpath_owner` password, then runs `pg_dump -Fc` and saves `backups\freightpath_<date>_<time>.backup`  |
 | Restore | `.\database-admin\restore.bat <file name>` | Asks for the `postgres` password, recreates a **separate** database `freightpath_restore`, and runs `pg_restore` into it |
 
 `-Fc` is PostgreSQL's compressed custom format, which `pg_restore` can read (and restore selectively). The restore
@@ -255,7 +255,37 @@ Do this once on your own machine before the defense so you can show it live.
 
 - Passwords are only in `.env` (ignored by Git); `backup.bat` prompts for the password instead of storing it.
 - The roles and passwords in `setup.sql` are placeholders; change them before use.
-- **No Row Level Security (RLS).** All authorization is in the application (middleware and ownership checks). RLS would need a per-request
-  setting that tells PostgreSQL which user is logged in, plus policies on each table. It is a possible future improvement.
+- **Row Level Security (RLS) is on for every table.** See section 7.
 - Backups are manual; there is no schedule and no point-in-time recovery.
 - A single PostgreSQL server; no replication.
+
+## 7. Row Level Security (RLS)
+
+Created by the migration `enable_row_level_security`. RLS is on for **every** table, so a role with no policy sees **0 rows**.
+
+| Database role                          | Policy                                                               | What it sees                                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `freightpath_owner`                    | none needed (table owner)                                            | everything; used only by migrations, seeders, and tests                                                       |
+| `freightpath_app`                      | `app_full_access` on every table                                     | every row; Laravel does the per-user checks (middleware, ownership)                                           |
+| `freightpath_readonly`                 | `readonly_finished_trips`, `readonly_finished_logs`, `readonly_read` | finished trips and their history, plus drivers, trucks, roles; **no** users, sessions, tokens, GPS, or proofs |
+| `anon`, `authenticated` (Supabase API) | none, and all privileges revoked                                     | nothing                                                                                                       |
+
+The view `active_schedules` uses `security_invoker = true`, so it follows the RLS of the person reading it, not of its owner.
+
+**Why not one policy per logged-in user?** Laravel connects with one database role for all users, so PostgreSQL does not know which person is logged in.
+Per-user rules (a driver sees only their own trips) are enforced in Laravel and covered by tests. RLS is the second layer:
+even if the readonly login or Supabase's public API key leaks, the database itself hides sensitive data.
+
+### Proving RLS
+
+```text
+psql -h 127.0.0.1 -U freightpath_readonly -d freightpath
+freightpath=> SELECT count(*) FROM schedules;   -- 1 (finished trip only)
+freightpath=> SELECT count(*) FROM users;       -- 0 (no policy)
+
+psql -h 127.0.0.1 -U freightpath_app -d freightpath
+freightpath=> SELECT count(*) FROM schedules;   -- 2
+freightpath=> SELECT count(*) FROM users;       -- 5
+```
+
+The test `RowLevelSecurityTest` checks that no table is missing RLS and that the policies exist.
