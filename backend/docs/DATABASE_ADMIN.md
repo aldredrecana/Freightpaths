@@ -289,3 +289,38 @@ freightpath=> SELECT count(*) FROM users;       -- 5
 ```
 
 The test `RowLevelSecurityTest` checks that no table is missing RLS and that the policies exist.
+
+## 8. Environments
+
+|                   | dev                          | staging                     | tests                    | production                        |
+| ----------------- | ---------------------------- | --------------------------- | ------------------------ | --------------------------------- |
+| Database          | local `freightpath`          | local `freightpath_staging` | local `freightpath_test` | Supabase (`postgres` database)    |
+| Settings          | `.env`                       | `.env.staging`              | `phpunit.xml`            | Railway Variables                 |
+| App connects as   | `freightpath_app`            | `freightpath_app`           | `freightpath_owner`      | `freightpath_app.<project ref>`   |
+| Migrations run as | `freightpath_owner`          | `freightpath_owner`         | `freightpath_owner`      | `postgres.<project ref>`          |
+| SSL               | `prefer`                     | `prefer`                    | `prefer`                 | `require`                         |
+| Proof files       | `storage/app/private/proofs` | same                        | fake disk                | Supabase bucket `delivery-proofs` |
+
+- Laravel picks the file with `--env`, for example `php artisan migrate --env=staging`. Templates with placeholders only:
+  `.env.example`, `.env.staging.example`, `.env.production.example`. Real `.env*` files are ignored by Git.
+- A new migration goes: dev → `php artisan test` → `--env=staging` → push to `main` → Railway runs `php artisan migrate --force` on production.
+- Production roles are created by `database-admin/supabase-roles.sql` (same idea as `setup.sql`; real passwords are set separately with `ALTER ROLE`, never saved in a file).
+
+## 9. Storage bucket and storage policy
+
+Proof-of-delivery photos and signatures are files, not database rows. The table `delivery_proofs` keeps only their paths.
+
+|              | Local                                                                                | Production                                                |
+| ------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Where        | `storage/app/private/proofs/trip-<id>/` (not inside `public/`, so no URL reaches it) | Supabase Storage bucket `delivery-proofs`                 |
+| Laravel disk | `proofs` with `PROOFS_DRIVER=local`                                                  | `proofs` with `PROOFS_DRIVER=s3` (Supabase's S3 endpoint) |
+
+Created by `database-admin/supabase-storage.sql`:
+
+- **Bucket:** `public = false`, `file_size_limit = 2000000` (2 MB), `allowed_mime_types = image/jpeg, image/png`.
+- **Policy:** `"delivery proofs: no public API access"`, `AS RESTRICTIVE`, `FOR ALL`, `TO anon, authenticated`,
+  `USING (bucket_id <> 'delivery-proofs')`. Restrictive policies must pass in addition to any permissive one, so even a future
+  "allow" policy cannot open this bucket to the public API.
+- **Who can read the files:** only Laravel, with an S3 access key kept in Railway Variables. Staff see a picture through
+  `GET /schedules/{schedule}/proof/{kind}`, which checks the role (admin, dispatcher, or the trip's own driver) first.
+- Older proofs saved as base64 before this change still show (the controller falls back to the old columns).
