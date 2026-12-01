@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\DeliveryProof;
 use App\Models\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -11,6 +13,12 @@ class DeliveryProofTest extends TestCase
 {
     private const JPEG = "\xFF\xD8\xFF\xE0fake-jpeg-body";
     private const PNG = "\x89PNG\r\n\x1a\nfake-png-body";
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('proofs'); // never write real files during tests
+    }
 
     private function onTheRoad(): Schedule
     {
@@ -89,5 +97,40 @@ class DeliveryProofTest extends TestCase
         $this->assertSame(self::PNG, $signature->getContent());
 
         $this->get(route('schedules.proof', [$trip, 'other']))->assertNotFound();
+    }
+
+    
+    public function test_the_pictures_are_saved_as_files_not_in_the_table(): void
+    {
+        $trip = $this->onTheRoad();
+        Sanctum::actingAs($trip->driver->user);
+        $this->postJson("/api/trips/{$trip->id}/proof", $this->proof())->assertCreated();
+
+        $proof = $trip->proof()->first();
+        $this->assertSame("trip-{$trip->id}/photo.jpg", $proof->photo_path);
+        $this->assertSame("trip-{$trip->id}/signature.png", $proof->signature_path);
+        $this->assertNull($proof->photo);
+        $this->assertNull($proof->signature);
+
+        $this->assertTrue(Storage::disk('proofs')->exists($proof->photo_path));
+        $this->assertSame(self::JPEG, Storage::disk('proofs')->get($proof->photo_path));
+        $this->assertSame(self::PNG, Storage::disk('proofs')->get($proof->signature_path));
+    }
+
+    public function test_older_proofs_saved_in_the_table_still_show(): void
+    {
+        $trip = $this->onTheRoad();
+        DeliveryProof::create([
+            'schedule_id' => $trip->id,
+            'photo' => base64_encode(self::JPEG),
+            'signature' => base64_encode(self::PNG),
+            'received_by' => 'Old Proof',
+            'captured_at' => now(),
+        ]);
+
+        $this->actingAs($this->makeUser('admin'))
+            ->get(route('schedules.proof', [$trip, 'photo']))
+            ->assertOk();
+        $this->assertSame(self::JPEG, $this->get(route('schedules.proof', [$trip, 'photo']))->getContent());
     }
 }

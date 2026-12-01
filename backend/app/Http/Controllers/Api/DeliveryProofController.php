@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /** The app sends the proof of delivery (photo + signature) before the trip can be marked Delivered. */
@@ -35,10 +36,17 @@ class DeliveryProofController extends Controller
         $photo = $this->image($data['photo'], "\xFF\xD8\xFF", self::MAX_PHOTO_BYTES, 'photo', 'The photo must be a JPEG picture.');
         $signature = $this->image($data['signature'], "\x89PNG", self::MAX_SIGNATURE_BYTES, 'signature', 'The signature could not be read. Please sign again.');
 
-        // Sending again (for example after a lost connection) replaces the earlier proof.
+        // The pictures go to the private "proofs" disk; the table keeps only the paths.
+        // Sending again (for example after a lost connection) replaces the earlier files.
+        $folder = 'trip-'.$schedule->id;
+        $disk = Storage::disk('proofs');
+        $disk->put($folder.'/photo.jpg', $photo, ['ContentType' => 'image/jpeg']);
+        $disk->put($folder.'/signature.png', $signature, ['ContentType' => 'image/png']);
         $schedule->proof()->updateOrCreate([], [
-            'photo' => base64_encode($photo),
-            'signature' => base64_encode($signature),
+            'photo_path' => $folder.'/photo.jpg',
+            'signature_path' => $folder.'/signature.png',
+            'photo' => null,
+            'signature' => null,
             'received_by' => $data['received_by'],
             'note' => $data['note'] ?? null,
             'latitude' => $data['lat'] ?? null,

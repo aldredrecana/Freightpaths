@@ -47,6 +47,26 @@ return [
             'report' => false,
         ],
 
+        // Proof-of-delivery photos and signatures (private).
+        // Local: storage/app/private/proofs (not reachable from the web).
+        // Production: the private Supabase Storage bucket "delivery-proofs" (S3 protocol).
+        'proofs' => env('PROOFS_DRIVER', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION'),
+            'bucket' => env('SUPABASE_S3_BUCKET', 'delivery-proofs'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => true,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/proofs'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DeliveryProof extends Model
 {
     protected $fillable = [
-        'schedule_id', 'photo', 'signature', 'received_by', 'note', 'latitude', 'longitude', 'captured_at',
+        'schedule_id', 'photo_path', 'signature_path', 'photo', 'signature', 'received_by', 'note', 'latitude', 'longitude', 'captured_at',
     ];
 
-    // The pictures are big: never include them by accident in JSON.
-    protected $hidden = ['photo', 'signature'];
+    // Never include the pictures or their storage paths by accident in JSON.
+    protected $hidden = ['photo', 'signature', 'photo_path', 'signature_path'];
 
     protected $casts = [
         'latitude' => 'float',
