@@ -11,6 +11,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         [x-cloak] {
+
+            /* Grow everything with the screen width, so zooming out or a big monitor doesn't shrink the card. */
+            html {
+                font-size: clamp(16px, 0.84vw, 24px);
+            }
+
             display: none !important;
         }
 
@@ -28,14 +34,15 @@
     <div class="relative min-h-screen overflow-hidden">
 
         {{-- The scene (photo) fills the whole page; hidden on phones. --}}
-        <img src="{{ asset('images/login.webp') }}" alt="" aria-hidden="true"
+        <img src="{{ asset(file_exists(public_path('images/login.jpg')) ? 'images/login.jpg' : 'images/login.webp') }}"
+            alt="" aria-hidden="true"
             class="absolute inset-0 hidden h-full w-full object-cover object-[center_85%] lg:block"
             onerror="this.remove()">
         <div
             class="absolute inset-0 hidden bg-gradient-to-r from-[#0B6E6E]/30 via-transparent to-[#0E2F30]/20 lg:block">
         </div>
 
-        <div class="relative grid min-h-screen lg:grid-cols-[1fr_minmax(0,480px)]">
+        <div class="relative grid min-h-screen lg:grid-cols-[1fr_minmax(0,30rem)]">
 
             {{-- Left: a small caption over the photo. --}}
             <div class="hidden flex-col justify-between p-12 lg:flex">
@@ -53,7 +60,7 @@
             {{-- Right: the white sign-in card. --}}
             <div class="flex items-center p-4 sm:p-8 lg:py-10 lg:pl-0 lg:pr-10">
                 <div
-                    class="flex min-h-[calc(100vh-5rem)] w-full flex-col justify-center rounded-[2rem] bg-white px-7 py-12 shadow-2xl sm:px-12">
+                    class="flex lg:min-h-[calc(100vh-5rem)] w-full flex-col justify-center rounded-[2rem] bg-white px-7 py-12 shadow-2xl sm:px-12">
 
                     <div class="flex justify-center"><x-brand-logo /></div>
 
