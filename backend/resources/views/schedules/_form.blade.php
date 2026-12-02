@@ -19,8 +19,10 @@
         hint="Off-duty drivers are hidden. Overlapping trips are blocked when you save." />
     <x-form-select name="truck_id" label="Truck" placeholder="Select a truck" :options="$truckOptions" :value="$src?->truck_id"
         hint="Trucks in maintenance are hidden. Overlapping trips are blocked when you save." />
-    <x-form-field name="departure_at" label="Departure" type="datetime-local" :value="$src?->departure_at?->format('Y-m-d\TH:i')" />
-    <x-form-field name="expected_arrival_at" label="Expected arrival" type="datetime-local" :value="$src?->expected_arrival_at?->format('Y-m-d\TH:i')" />
+    <x-form-field name="departure_at" label="Departure" type="text" data-datetime autocomplete="off"
+        placeholder="Pick date and time" :value="$src?->departure_at?->format('Y-m-d\TH:i')" />
+    <x-form-field name="expected_arrival_at" label="Expected arrival" type="text" data-datetime
+        data-after="departure_at" autocomplete="off" placeholder="Pick date and time" :value="$src?->expected_arrival_at?->format('Y-m-d\TH:i')" />
     <x-form-textarea name="origin_address" label="Origin address" class="md:col-span-2" rows="2"
         :value="$src?->origin_address" />
     <x-form-textarea name="destination_address" label="Destination address" class="md:col-span-2" rows="2"

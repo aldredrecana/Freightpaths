@@ -2,6 +2,7 @@ import Alpine from "alpinejs";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { drawPlannedRoute, routePicker } from "./route-pins";
+import { initDateTimePickers } from "./datetime-picker";
 
 window.Alpine = Alpine;
 
@@ -13,7 +14,8 @@ Alpine.data("routePicker", routePicker);
 window.drawPlannedRoute = drawPlannedRoute;
 
 Alpine.start();
-
+// Date and time pickers (trip form).
+initDateTimePickers();
 // Stop double submits: lock a form's buttons after the first submit.
 document.addEventListener("submit", (event) => {
     if (event.defaultPrevented) return;

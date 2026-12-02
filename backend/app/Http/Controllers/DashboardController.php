@@ -83,6 +83,7 @@ class DashboardController extends Controller
 
         $today = Schedule::with(["driver.user", "truck"])
             ->whereDate("departure_at", today())
+            ->where("status", "!=", "cancelled")
             ->orderBy("departure_at")
             ->get();
 

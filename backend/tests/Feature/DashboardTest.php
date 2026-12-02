@@ -26,6 +26,21 @@ class DashboardTest extends TestCase
         $this->assertSame('urgent', $today->urgency);
     }
 
+        public function test_cancelled_trips_are_not_counted_as_trips_today(): void
+    {
+        $this->makeTrip($this->makeDriver(), $this->makeTruck(), [
+            'departure_at' => today()->setTime(23, 0),
+            'expected_arrival_at' => today()->setTime(23, 30),
+            'destination_address' => 'Cancelled Destination',
+            'status' => 'cancelled',
+        ]);
+
+        $this->actingAs($this->makeUser('admin'))->get('/dashboard')
+            ->assertOk()
+            ->assertDontSee('Cancelled Destination')
+            ->assertViewHas('today', fn ($today) => $today->isEmpty());
+    }
+
     public function test_staff_see_all_clear_when_nothing_needs_attention(): void
     {
         $this->actingAs($this->makeUser('dispatcher'))->get('/dashboard')
