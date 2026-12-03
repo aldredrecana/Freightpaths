@@ -7,6 +7,10 @@ return [
     // After this many minutes without acceptance, "Awaiting driver" turns red.
     'response_window_minutes' => (int) env('FREIGHTPATH_RESPONSE_WINDOW_MINUTES', 30),
 
+    // Staff are signed out when no FreightPath tab has been open for this long (seconds).
+    // Open tabs send a heartbeat every 30 s; Chrome may slow background tabs to once a minute.
+    'tab_timeout_seconds' => (int) env('FREIGHTPATH_TAB_TIMEOUT_SECONDS', 120),
+
     'public_registration' => (bool) env('FREIGHTPATH_PUBLIC_REGISTRATION', false),
 
     'dispatcher_phone' => env('FREIGHTPATH_DISPATCH_PHONE'),

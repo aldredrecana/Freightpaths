@@ -12,39 +12,25 @@
     @endauth
 
     @auth
-        {{-- Sign out when the site is opened in a new tab after every FreightPath tab was closed,
-             so the next person on this computer lands on the login page, not the dashboard.
-             sessionStorage is per tab (gone when the tab closes); open tabs write a heartbeat to
-             localStorage so opening a second tab while one is still open keeps you signed in. --}}
+        {{-- Tells the server every 30 seconds that a FreightPath tab is still open.
+             When every tab is closed the heartbeats stop, and EndClosedSessions signs the
+             user out on the next visit, before the dashboard is sent. --}}
         <script>
             (function() {
-                var ALIVE = 'fp-alive',
-                    TAB = 'fp-tab',
-                    MAX_AGE = 90000;
-                try {
-                    var last = Number(localStorage.getItem(ALIVE)) || 0;
-                    if (!sessionStorage.getItem(TAB) && Date.now() - last > MAX_AGE) {
-                        document.documentElement.style.visibility = 'hidden';
-                        fetch(@json(route('logout')), {
-                            method: 'POST',
+                var ping = function() {
+                    fetch(@json(route('heartbeat')), {
                             credentials: 'same-origin',
-                            headers: {
-                                'X-CSRF-TOKEN': @json(csrf_token()),
-                                'Accept': 'text/html'
-                            },
-                        }).finally(function() {
-                            location.replace(@json(route('login')));
-                        });
-                        return;
-                    }
-                    sessionStorage.setItem(TAB, '1');
-                    var beat = function() {
-                        localStorage.setItem(ALIVE, String(Date.now()));
-                    };
-                    beat();
-                    setInterval(beat, 5000);
-                } catch (e) {
-                    /* storage blocked: rely on the server's idle timeout */ }
+                            cache: 'no-store'
+                        })
+                        .then(function(r) {
+                            if (r.redirected || r.status === 401) location.replace(@json(route('login')));
+                        })
+                        .catch(function() {});
+                };
+                setInterval(ping, 30000);
+                document.addEventListener('visibilitychange', function() {
+                    if (document.visibilityState === 'visible') ping();
+                });
             })
             ();
         </script>

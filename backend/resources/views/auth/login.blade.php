@@ -70,63 +70,62 @@
 
                     <x-auth-session-status class="mt-5 text-center" :status="session('status')" />
 
-                    <form method="POST" action="{{ route('login') }}" class="mx-auto mt-8 w-full max-w-xs space-y-4"
-                        onsubmit="try { sessionStorage.setItem('fp-tab', '1') } catch (e) {}">
-                        @csrf
+                    <form method="POST" action="{{ route('login') }}" class="mx-auto mt-8 w-full max-w-xs space-y-4">
+                    </form>
+                    @csrf
 
-                        {{-- Sign in as: pill switch --}}
-                        <div class="grid grid-cols-2 gap-1 rounded-full bg-[#EEF6F4] p-1">
-                            @foreach (['admin' => 'Admin', 'dispatcher' => 'Dispatcher'] as $value => $text)
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="login_as" value="{{ $value }}"
-                                        class="peer sr-only"
-                                        {{ old('login_as', 'dispatcher') === $value ? 'checked' : '' }}>
-                                    <span
-                                        class="flex items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-gray-500 transition peer-checked:bg-white peer-checked:text-brand-700 peer-checked:shadow peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">
-                                        {{ $text }}
-                                    </span>
-                                </label>
-                            @endforeach
+                    {{-- Sign in as: pill switch --}}
+                    <div class="grid grid-cols-2 gap-1 rounded-full bg-[#EEF6F4] p-1">
+                        @foreach (['admin' => 'Admin', 'dispatcher' => 'Dispatcher'] as $value => $text)
+                            <label class="cursor-pointer">
+                                <input type="radio" name="login_as" value="{{ $value }}" class="peer sr-only"
+                                    {{ old('login_as', 'dispatcher') === $value ? 'checked' : '' }}>
+                                <span
+                                    class="flex items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-gray-500 transition peer-checked:bg-white peer-checked:text-brand-700 peer-checked:shadow peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">
+                                    {{ $text }}
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <div>
+                        <label for="email" class="sr-only">Email address</label>
+                        <input id="email" name="email" type="email" value="{{ old('email') }}" required
+                            autofocus autocomplete="username" placeholder="Email address"
+                            class="block w-full rounded-full border border-gray-200 bg-white px-5 py-3 text-sm placeholder-gray-400 focus:border-brand-500 focus:ring-brand-500">
+                        <x-input-error :messages="$errors->get('email')" class="mt-2 px-2" />
+                    </div>
+
+                    <div x-data="{ show: false }">
+                        <label for="password" class="sr-only">Password</label>
+                        <div class="relative">
+                            <input id="password" name="password" :type="show ? 'text' : 'password'" type="password"
+                                required autocomplete="current-password" placeholder="Password"
+                                class="block w-full rounded-full border border-gray-200 bg-white px-5 py-3 pr-12 text-sm placeholder-gray-400 focus:border-brand-500 focus:ring-brand-500">
+                            <button type="button" @click="show = ! show"
+                                :aria-label="show ? 'Hide password' : 'Show password'"
+                                class="absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-brand-700">
+                                <svg x-show="! show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                    class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <svg x-show="show" x-cloak xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                    class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path
+                                        d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.2A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3" />
+                                </svg>
+                            </button>
                         </div>
+                        <x-input-error :messages="$errors->get('password')" class="mt-2 px-2" />
+                    </div>
 
-                        <div>
-                            <label for="email" class="sr-only">Email address</label>
-                            <input id="email" name="email" type="email" value="{{ old('email') }}" required
-                                autofocus autocomplete="username" placeholder="Email address"
-                                class="block w-full rounded-full border border-gray-200 bg-white px-5 py-3 text-sm placeholder-gray-400 focus:border-brand-500 focus:ring-brand-500">
-                            <x-input-error :messages="$errors->get('email')" class="mt-2 px-2" />
-                        </div>
-
-                        <div x-data="{ show: false }">
-                            <label for="password" class="sr-only">Password</label>
-                            <div class="relative">
-                                <input id="password" name="password" :type="show ? 'text' : 'password'" type="password"
-                                    required autocomplete="current-password" placeholder="Password"
-                                    class="block w-full rounded-full border border-gray-200 bg-white px-5 py-3 pr-12 text-sm placeholder-gray-400 focus:border-brand-500 focus:ring-brand-500">
-                                <button type="button" @click="show = ! show"
-                                    :aria-label="show ? 'Hide password' : 'Show password'"
-                                    class="absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-brand-700">
-                                    <svg x-show="! show" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                        class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                                        <circle cx="12" cy="12" r="3" />
-                                    </svg>
-                                    <svg x-show="show" x-cloak xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                        class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path
-                                            d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.2A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3" />
-                                    </svg>
-                                </button>
-                            </div>
-                            <x-input-error :messages="$errors->get('password')" class="mt-2 px-2" />
-                        </div>
-
-                        <button type="submit"
-                            class="w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                            Sign in
-                        </button>
+                    <button type="submit"
+                        class="w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                        Sign in
+                    </button>
                     </form>
 
                     <p class="mx-auto mt-6 max-w-xs text-center text-xs leading-relaxed text-gray-500">

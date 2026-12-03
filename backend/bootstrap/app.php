@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\EndClosedSessions;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
         
         // Safe browser headers on every page and API response (OWASP A02).
         $middleware->append(SecurityHeaders::class);
+
+        
+        // Sign staff out if every FreightPath tab was closed (see EndClosedSessions).
+        $middleware->web(append: [EndClosedSessions::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

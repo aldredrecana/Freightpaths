@@ -26,6 +26,10 @@ Route::get('/dashboard', DashboardController::class)
         ->middleware(['auth', 'verified'])
         ->name('dashboard');
 
+// Open tabs call this every 30 seconds so the server knows FreightPath is still open.
+Route::get('/heartbeat', fn () => response()->noContent())
+    ->middleware(['auth', 'throttle:10,1'])
+    ->name('heartbeat');
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name(
         'profile.edit',

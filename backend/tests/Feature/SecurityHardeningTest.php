@@ -34,8 +34,8 @@ class SecurityHardeningTest extends TestCase
 
         $response = $this->actingAs($admin)->get('/dashboard')->assertOk();
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
-        // The tab guard that signs out after all tabs were closed is on the page.
-        $response->assertSee("sessionStorage.getItem(TAB)", false);
+                // The heartbeat that keeps the session alive while a tab is open is on the page.
+        $response->assertSee('heartbeat', false);
     }
 
     public function test_login_has_no_keep_me_signed_in_option(): void
@@ -49,6 +49,32 @@ class SecurityHardeningTest extends TestCase
     public function test_session_cookie_ends_when_the_browser_closes(): void
     {
         $this->assertTrue((bool) config('session.expire_on_close'));
+    }
+
+        public function test_staff_are_signed_out_before_the_page_loads_when_freightpath_was_closed(): void
+    {
+        $admin = $this->makeUser('admin');
+
+        // No heartbeat for longer than the timeout: every tab was closed.
+        $this->actingAs($admin)
+            ->withSession(['last_seen_at' => now()->subMinutes(5)->timestamp])
+            ->get('/dashboard')
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
+    public function test_staff_stay_signed_in_while_a_tab_is_open(): void
+    {
+        $admin = $this->makeUser('admin');
+
+        $this->actingAs($admin)
+            ->withSession(['last_seen_at' => now()->subSeconds(30)->timestamp])
+            ->get('/dashboard')
+            ->assertOk();
+
+        $this->actingAs($admin)->get('/heartbeat')->assertNoContent();
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_failed_website_login_is_logged_without_the_password(): void
