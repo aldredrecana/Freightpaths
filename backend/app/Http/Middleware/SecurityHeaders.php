@@ -14,6 +14,8 @@ class SecurityHeaders
         $response = $next($request);
 
         $headers = $response->headers;
+        // Don't reveal our PHP version to visitors.
+        header_remove('X-Powered-By');
         // Other sites can't put our pages inside an <iframe> (stops clickjacking).
         $headers->set('X-Frame-Options', 'SAMEORIGIN');
         // The browser must trust our Content-Type, not guess it (stops MIME sniffing).
