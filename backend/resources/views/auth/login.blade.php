@@ -11,13 +11,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         [x-cloak] {
-
-            /* Grow everything with the screen width, so zooming out or a big monitor doesn't shrink the card. */
-            html {
-                font-size: clamp(16px, 0.84vw, 24px);
-            }
-
             display: none !important;
+        }
+
+        /* Grow everything with the screen width, so zooming out or a big monitor doesn't shrink the card. */
+        html {
+            font-size: clamp(16px, 0.84vw, 24px);
         }
 
         /* Keep autofilled boxes white instead of Chrome's blue. */
@@ -65,13 +64,14 @@
                     <div class="flex justify-center"><x-brand-logo /></div>
 
                     <h1 class="mt-8 text-center text-4xl font-semibold leading-tight tracking-tight text-[#0E2F30]">
-                        Welcome<br>back
+                        Sign in
                     </h1>
-                    <p class="mt-3 text-center text-sm text-gray-500">Sign in to your FreightPath account.</p>
+                    <p class="mt-3 text-center text-sm text-gray-500">Use the account your administrator gave you.</p>
 
                     <x-auth-session-status class="mt-5 text-center" :status="session('status')" />
 
-                    <form method="POST" action="{{ route('login') }}" class="mx-auto mt-8 w-full max-w-xs space-y-4">
+                    <form method="POST" action="{{ route('login') }}" class="mx-auto mt-8 w-full max-w-xs space-y-4"
+                        onsubmit="try { sessionStorage.setItem('fp-tab', '1') } catch (e) {}">
                         @csrf
 
                         {{-- Sign in as: pill switch --}}
@@ -122,12 +122,6 @@
                             </div>
                             <x-input-error :messages="$errors->get('password')" class="mt-2 px-2" />
                         </div>
-
-                        <label class="flex items-center gap-2 px-2 text-sm text-gray-600">
-                            <input type="checkbox" name="remember" checked
-                                class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
-                            Keep me signed in
-                        </label>
 
                         <button type="submit"
                             class="w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">

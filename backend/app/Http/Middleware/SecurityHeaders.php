@@ -25,6 +25,12 @@ class SecurityHeaders
         // The website never needs the camera or microphone.
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
 
+        // Signed-in pages are never saved by the browser, so after signing out
+        // the Back button can't show the dashboard to the next person.
+        if ($request->user()) {
+            $headers->set('Cache-Control', 'no-store, private');
+        }
+
         // Only on HTTPS: tell browsers to always use HTTPS for this site for a year.
         if ($request->isSecure()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

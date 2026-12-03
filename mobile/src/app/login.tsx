@@ -161,9 +161,9 @@ export default function LoginScreen() {
         {/* White sheet with the form */}
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.handle} />
-          <Text style={styles.title}>Welcome back</Text>
+          <Text style={styles.title}>Log in</Text>
           <Text style={styles.subtitle}>
-            Log in with the account your admin gave you.
+            Use the driver account your admin gave you.
           </Text>
 
           <View style={styles.form}>

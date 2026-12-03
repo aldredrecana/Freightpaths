@@ -26,6 +26,31 @@ class SecurityHardeningTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
+        public function test_signed_in_pages_are_not_cached_by_the_browser(): void
+    {
+        $admin = \App\Models\User::factory()->create([
+            'role_id' => \App\Models\Role::firstOrCreate(['name' => 'admin'])->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/dashboard')->assertOk();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        // The tab guard that signs out after all tabs were closed is on the page.
+        $response->assertSee("sessionStorage.getItem(TAB)", false);
+    }
+
+    public function test_login_has_no_keep_me_signed_in_option(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('Keep me signed in')
+            ->assertDontSee('Welcome');
+    }
+
+    public function test_session_cookie_ends_when_the_browser_closes(): void
+    {
+        $this->assertTrue((bool) config('session.expire_on_close'));
+    }
+
     public function test_failed_website_login_is_logged_without_the_password(): void
     {
         Log::spy();

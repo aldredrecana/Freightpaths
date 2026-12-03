@@ -11,6 +11,45 @@
         <meta name="reverse-geocode-url" content="{{ route('geocode.reverse') }}">
     @endauth
 
+    @auth
+        {{-- Sign out when the site is opened in a new tab after every FreightPath tab was closed,
+             so the next person on this computer lands on the login page, not the dashboard.
+             sessionStorage is per tab (gone when the tab closes); open tabs write a heartbeat to
+             localStorage so opening a second tab while one is still open keeps you signed in. --}}
+        <script>
+            (function() {
+                var ALIVE = 'fp-alive',
+                    TAB = 'fp-tab',
+                    MAX_AGE = 90000;
+                try {
+                    var last = Number(localStorage.getItem(ALIVE)) || 0;
+                    if (!sessionStorage.getItem(TAB) && Date.now() - last > MAX_AGE) {
+                        document.documentElement.style.visibility = 'hidden';
+                        fetch(@json(route('logout')), {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                                'Accept': 'text/html'
+                            },
+                        }).finally(function() {
+                            location.replace(@json(route('login')));
+                        });
+                        return;
+                    }
+                    sessionStorage.setItem(TAB, '1');
+                    var beat = function() {
+                        localStorage.setItem(ALIVE, String(Date.now()));
+                    };
+                    beat();
+                    setInterval(beat, 5000);
+                } catch (e) {
+                    /* storage blocked: rely on the server's idle timeout */ }
+            })
+            ();
+        </script>
+    @endauth
+
     <title>{{ config('app.name', 'Laravel') }}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
