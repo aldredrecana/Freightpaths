@@ -312,7 +312,7 @@ export default function LoginScreen() {
             </View>
           )}
 
-          <Text style={styles.version}>FreightPath Driver · v1.0</Text>
+          <Text style={styles.version}>FreightPath Driver · v1.1</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
