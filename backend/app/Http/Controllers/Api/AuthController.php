@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,7 @@ class AuthController extends Controller
         // Too many wrong passwords: the app must wait (1 min, then 2, then 5). See LoginLock.
         $lock = new LoginLock($data['email'], $request->ip());
         if ($seconds = $lock->secondsLeft()) {
+            Log::warning('api.login.locked', ['email' => $data['email'], 'ip' => $request->ip()]);
             return $this->locked($seconds);
         }
 
@@ -38,6 +40,7 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             $left = $lock->failed();
+            Log::warning('api.login.failed', ['email' => $data['email'], 'ip' => $request->ip(), 'tries_left' => $left]);
 
             if ($left === 0) {
                 return $this->locked($lock->secondsLeft());
@@ -58,6 +61,7 @@ class AuthController extends Controller
                 'email' => 'This app is for drivers only. Staff please use the website.',
             ]);
         }
+            Log::info('api.login', ['user_id' => $user->id, 'ip' => $request->ip()]);
 
         $token = $user
             ->createToken($data['device_name'] ?? 'driver-phone')
